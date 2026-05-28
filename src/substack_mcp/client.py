@@ -148,7 +148,7 @@ def consume_magic_link(magic_link_url: str) -> str:
         if not cookie:
             # The cookie may have been set on a redirect hop; httpx merges those
             # into resp.cookies. If still empty, log what we did see.
-            seen = sorted(resp.cookies.jar)  # type: ignore[arg-type]
+            seen = sorted(c.name for c in resp.cookies.jar)
             raise SubstackError(
                 "Magic link did not yield a substack.sid cookie. "
                 f"Cookies seen: {seen!r}"
@@ -208,6 +208,8 @@ def list_recent_posts(session: Session, limit: int = 25) -> list[PostSummary]:
             try:
                 data = _check(http.get(path))
                 break
+            except AuthRequired:
+                raise
             except SubstackError as exc:
                 last_err = exc
                 continue
